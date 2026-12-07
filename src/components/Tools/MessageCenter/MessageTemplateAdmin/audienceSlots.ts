@@ -18,9 +18,12 @@ export const AUDIENCE_SLOT_OPTIONS: AudienceSlotOption[] = [
 
 export const ORG_TENANT_SLOT = 'org.tenant';
 
-export function normalizeAudienceSlots(raw: unknown): string[] {
+export function normalizeAudienceSlots(
+  raw: unknown,
+  options: readonly AudienceSlotOption[] = AUDIENCE_SLOT_OPTIONS,
+): string[] {
   if (!Array.isArray(raw)) return [];
-  const allow = new Set(AUDIENCE_SLOT_OPTIONS.map((o) => o.value));
+  const allow = new Set(options.map((o) => o.value));
   const out: string[] = [];
   for (const x of raw) {
     const s = String(x || '').trim();

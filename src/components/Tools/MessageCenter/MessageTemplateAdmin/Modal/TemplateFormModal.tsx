@@ -19,6 +19,7 @@ import {
   ORG_TENANT_SLOT,
   hasAudienceSelection,
   normalizeAudienceSlots,
+  type AudienceSlotOption,
 } from '../audienceSlots';
 import { templateSourceTag } from '../List/columns';
 import styles from '../style.module.scss';
@@ -40,6 +41,8 @@ export type TemplateFormModalProps = {
   catalogError?: string;
   previewVars: Record<string, string>;
   canWrite: boolean;
+  /** 受众槽位 options（catalog 驱动；未传回落 core 常量） */
+  audienceSlotOptions?: readonly AudienceSlotOption[];
   onCancel: () => void;
   onSubmit: (item: MessageTemplateAdminItem) => Promise<void>;
   renderAudienceField?: (ctx: {
@@ -77,6 +80,7 @@ export const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
   catalogError,
   previewVars,
   canWrite,
+  audienceSlotOptions = AUDIENCE_SLOT_OPTIONS,
   onCancel,
   onSubmit,
   renderAudienceField,
@@ -213,7 +217,7 @@ export const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
           mode="multiple"
           allowClear
           disabled={!canWrite}
-          options={AUDIENCE_SLOT_OPTIONS.map((o) => ({
+          options={audienceSlotOptions.map((o) => ({
             value: o.value,
             label: o.label,
           }))}
@@ -237,6 +241,7 @@ export const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
     catalogError,
     renderAudienceField,
     roleOptions,
+    audienceSlotOptions,
   ]);
 
   const formProps = useMemo(
@@ -262,7 +267,7 @@ export const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
           : Array.isArray(data.audienceRoles)
             ? data.audienceRoles
             : [];
-        const audienceSlots = normalizeAudienceSlots(data.audienceSlots || []);
+        const audienceSlots = normalizeAudienceSlots(data.audienceSlots || [], audienceSlotOptions);
         if (
           !hasAudienceSelection({
             roles: audienceRoles,
@@ -325,6 +330,7 @@ export const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
       isCreate,
       onCancel,
       renderAudienceField,
+      audienceSlotOptions,
     ],
   );
 

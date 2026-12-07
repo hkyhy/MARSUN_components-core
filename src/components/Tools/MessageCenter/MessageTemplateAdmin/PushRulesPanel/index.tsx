@@ -32,6 +32,7 @@ import {
   ORG_TENANT_SLOT,
   hasAudienceSelection,
   normalizeAudienceSlots,
+  type AudienceSlotOption,
 } from '../audienceSlots';
 import { resolveTemplateCodeAfterEventChange } from '../../utils/adminGuards';
 import { buildAudienceUserSelectOptions } from '../../utils/audienceUserSelectOptions';
@@ -65,13 +66,16 @@ export type PushRulesPanelProps = {
   /** 已选 userIds 标签回显（少量按 id） */
   fetchAudienceUsersByIds?: (ids: string[]) => Promise<MessageAudienceUserOption[]>;
   /**
-   * 级别多选 options（业务注入）。未传 / 空 → 下拉无选项；禁 core 写死业务档位。
+   * 级别多选 options（业务注入）。未传 / 空 → 该系统无等级：隐藏等级列/编辑器。
+   * 业务侧应由 catalog.levels 驱动；禁 core 写死业务档位。
    */
   levelOptions?: readonly MessageLevelOption[];
   /** 新建规则 levels 初值；未传则 `[]` */
   defaultLevels?: readonly string[];
   /** 级别字段 tip；未传用中性说明 */
   levelFieldTips?: string;
+  /** 受众槽位 options（catalog 驱动；未传回落 core 常量） */
+  audienceSlotOptions?: readonly AudienceSlotOption[];
   fetchPushRules: () => Promise<PushRuleAdminItem[]>;
   savePushRule: (item: PushRuleAdminItem) => Promise<void>;
   setPushRuleEnabled?: (item: PushRuleAdminItem, enabled: boolean) => Promise<void>;
@@ -110,6 +114,7 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
   levelOptions = [],
   defaultLevels = [],
   levelFieldTips = DEFAULT_LEVEL_FIELD_TIPS,
+  audienceSlotOptions = AUDIENCE_SLOT_OPTIONS,
   fetchPushRules,
   savePushRule,
   setPushRuleEnabled,
@@ -120,6 +125,8 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
   const canUpdate = crud.update;
   const canDelete = crud.delete;
   const canRead = crud.read;
+  /** catalog 无等级 = 该系统不展示等级列/编辑器，保存固定 [] */
+  const levelSupported = levelOptions.length > 0;
   const formWritable = (creating: boolean) => (creating ? canCreate : canUpdate);
 
   const [rows, setRows] = useState<PushRuleAdminItem[]>([]);
@@ -158,7 +165,7 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
       label: first?.label || '新建推送规则',
       eventKey: first?.eventKey || '',
       templateCode: tplForEvent?.code || '',
-      levels: Array.isArray(defaultLevels) ? [...defaultLevels] : [],
+      levels: levelSupported && Array.isArray(defaultLevels) ? [...defaultLevels] : [],
       audienceRoles: [],
       audienceUserIds: [],
       audienceSlots: [],
@@ -296,7 +303,7 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
         }
         const audienceRoles = data.audienceRoles || [];
         const audienceUserIds = data.audienceUserIds || [];
-        const audienceSlots = normalizeAudienceSlots(data.audienceSlots || []);
+        const audienceSlots = normalizeAudienceSlots(data.audienceSlots || [], audienceSlotOptions);
         if (
           !hasAudienceSelection({
             roles: audienceRoles,
@@ -327,7 +334,7 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
             label: String(data.label || editing.label || '').trim() || eventKey,
             eventKey,
             templateCode,
-            levels: data.levels || [],
+            levels: levelSupported ? data.levels || [] : [],
             audienceRoles,
             audienceUserIds,
             audienceSlots,
@@ -345,7 +352,18 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
         }
       },
     }),
-    [canCreate, canUpdate, editing, formData, isCreate, reload, savePushRule, templatesForEvent],
+    [
+      canCreate,
+      canUpdate,
+      editing,
+      formData,
+      isCreate,
+      reload,
+      savePushRule,
+      templatesForEvent,
+      levelSupported,
+      audienceSlotOptions,
+    ],
   );
 
   const columns = useMemo(
@@ -358,13 +376,17 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
         render: (v: string) => catalog.find((c) => c.eventKey === v)?.label || v || '—',
       },
       { title: '关联模板', dataIndex: 'templateCode', key: 'templateCode', width: 140 },
-      {
-        title: '级别',
-        dataIndex: 'levels',
-        key: 'levels',
-        width: 100,
-        render: (lv: string[] | undefined) => (lv || []).join(',') || '—',
-      },
+      ...(levelSupported
+        ? [
+            {
+              title: '级别',
+              dataIndex: 'levels',
+              key: 'levels',
+              width: 100,
+              render: (lv: string[] | undefined) => (lv || []).join(',') || '—',
+            },
+          ]
+        : []),
       {
         title: '启用',
         dataIndex: 'enabled',
@@ -434,7 +456,7 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
         ),
       },
     ],
-    [canUpdate, canDelete, catalog, deletePushRule, reload, setPushRuleEnabled],
+    [canUpdate, canDelete, catalog, deletePushRule, reload, setPushRuleEnabled, levelSupported],
   );
 
   const audienceUserField = audienceUsersApi ? (
@@ -569,26 +591,22 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
               labelTips="选项来自「消息模板」Tab 中与当前适用场景相同的模板（按模板编号关联）。"
               {...selectInModalPopupProps}
             />,
-            <FiSelect
-              key="levels"
-              name="levels"
-              label="级别"
-              mode="multiple"
-              disabled={!canUpdate && !isCreate}
-              options={levelOptions}
-              placeholder={
-                levelOptions.length
-                  ? '点击下拉选择级别（可多选）'
-                  : '未配置级别选项（请业务注入 levelOptions）'
-              }
-              notFoundContent={
-                levelOptions.length
-                  ? '无级别选项'
-                  : '未注入 levelOptions（业务档位，勿在 core 写死）'
-              }
-              labelTips={levelFieldTips}
-              {...selectInModalPopupProps}
-            />,
+            ...(levelSupported
+              ? [
+                  <FiSelect
+                    key="levels"
+                    name="levels"
+                    label="级别"
+                    mode="multiple"
+                    disabled={!canUpdate && !isCreate}
+                    options={levelOptions}
+                    placeholder="点击下拉选择级别（可多选）"
+                    notFoundContent="无级别选项"
+                    labelTips={levelFieldTips}
+                    {...selectInModalPopupProps}
+                  />,
+                ]
+              : []),
             <FiSelect
               key="audienceRoles"
               name="audienceRoles"
@@ -616,7 +634,7 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
               label="通知范围"
               mode="multiple"
               disabled={!formWritable(isCreate)}
-              options={AUDIENCE_SLOT_OPTIONS.map((o) => ({
+              options={audienceSlotOptions.map((o) => ({
                 value: o.value,
                 label: o.label,
               }))}
