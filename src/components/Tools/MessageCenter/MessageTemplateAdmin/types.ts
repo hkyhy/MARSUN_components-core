@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AUDIENCE_SLOT_OPTIONS, type AudienceSlotOption } from './audienceSlots';
 
 export type MessageCrudFlags = {
   create: boolean;
@@ -84,7 +85,7 @@ export type MessageEventCatalogItem = {
   messageType?: string;
 };
 
-/** catalog API 完整载荷（含变量 SSOT） */
+/** catalog API 完整载荷（含变量 SSOT 与配置页元数据） */
 export type MessageEventCatalogPayload = {
   events: MessageEventCatalogItem[];
   /** 原始 schema；优先用 variables */
@@ -92,6 +93,14 @@ export type MessageEventCatalogPayload = {
   variables?: MessageTemplateVariable[];
   /** 受众槽位 options（与 core AUDIENCE_SLOT_OPTIONS 对齐；有则优先） */
   audienceSlotOptions?: { value: string; label: string }[];
+  /** 等级词表；缺省/空 = 该系统无等级（配置页隐藏等级列与编辑器） */
+  levels?: MessageLevelOption[];
+  /** 新建推送规则的 levels 初值；未声明则 [] */
+  defaultLevels?: string[];
+  /** 等级字段业务说明（catalog 文案） */
+  levelsTip?: string;
+  /** 自动编号前缀；缺省由原 codePrefix prop / MEQ 兜底 */
+  codePrefix?: { template?: string; rule?: string };
 };
 
 export type MessageAudienceRoleOption = {
@@ -195,12 +204,18 @@ export type MessageTemplateAdminProps = {
   fetchAudienceUsersByIds?: (ids: string[]) => Promise<MessageAudienceUserOption[]>;
   /**
    * 推送规则「级别」多选 options（业务注入）。
-   * 未传 / 空数组 → 下拉无选项（禁 core 写死 L1/L2/L3）；各业务档位不同（如 S3 含 L2+）。
+   * @deprecated 等级须来自 catalog.levels；本 prop 仅在 catalog 未声明时作过渡兜底。
    */
   levelOptions?: readonly MessageLevelOption[];
-  /** 新建推送规则时 levels 初值；未传则 `[]` */
+  /**
+   * 新建推送规则时 levels 初值；未传则 `[]`
+   * @deprecated 须来自 catalog.defaultLevels。
+   */
   defaultLevels?: readonly string[];
-  /** 级别字段 labelTips；未传用中性说明（不写死「L1 最高」等业务语义） */
+  /**
+   * 级别字段 labelTips；未传用中性说明（不写死「L1 最高」等业务语义）
+   * @deprecated 须来自 catalog.levelsTip。
+   */
   levelFieldTips?: string;
   /**
    * @deprecated 变量须来自 catalog；仅联调 fixture 可传。业务页勿硬编码平行表。
@@ -234,9 +249,54 @@ export type MessageTemplateAdminProps = {
   deleteVariable?: (item: MessageTemplateVariableAdmin) => Promise<void>;
   emptyText?: string;
   className?: string;
-  /** 自动编号前缀，默认 MEQ */
+  /**
+   * 自动编号前缀，默认 MEQ
+   * @deprecated 须来自 catalog.codePrefix.template。
+   */
   codePrefix?: string;
 };
+
+/** 配置页元数据解析结果：catalog 为 SSOT，旧 props 仅作过渡兜底。 */
+export type ResolvedAdminOptions = {
+  levels: MessageLevelOption[];
+  defaultLevels: string[];
+  levelFieldTips?: string;
+  codePrefix: string;
+  audienceSlotOptions: AudienceSlotOption[];
+};
+
+export function resolveAdminOptions(opts: {
+  catalog?: MessageEventCatalogPayload | null;
+  levelOptions?: readonly MessageLevelOption[];
+  defaultLevels?: readonly string[];
+  levelFieldTips?: string;
+  codePrefix?: string;
+}): ResolvedAdminOptions {
+  const cat = opts.catalog;
+  const levels =
+    cat?.levels && cat.levels.length
+      ? [...cat.levels]
+      : opts.levelOptions
+        ? [...opts.levelOptions]
+        : [];
+  const defaultLevels =
+    cat?.defaultLevels && cat.defaultLevels.length
+      ? [...cat.defaultLevels]
+      : opts.defaultLevels
+        ? [...opts.defaultLevels]
+        : [];
+  const slots =
+    cat?.audienceSlotOptions && cat.audienceSlotOptions.length
+      ? cat.audienceSlotOptions
+      : AUDIENCE_SLOT_OPTIONS;
+  return {
+    levels,
+    defaultLevels,
+    levelFieldTips: cat?.levelsTip || opts.levelFieldTips,
+    codePrefix: cat?.codePrefix?.template || opts.codePrefix || 'MEQ',
+    audienceSlotOptions: [...slots],
+  };
+}
 
 export function variablesFromCatalog(
   payload: MessageEventCatalogPayload | null | undefined,

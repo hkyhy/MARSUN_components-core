@@ -14,11 +14,13 @@ export type {
   PushRuleAdminItem,
   MessageCrudFlags,
   MessageAdminPermissions,
+  ResolvedAdminOptions,
 } from './types';
 export {
   variablesFromCatalog,
   previewVarsFromVariables,
   resolveMessageAdminPermissions,
+  resolveAdminOptions,
 } from './types';
 export {
   AUDIENCE_SLOT_OPTIONS,
