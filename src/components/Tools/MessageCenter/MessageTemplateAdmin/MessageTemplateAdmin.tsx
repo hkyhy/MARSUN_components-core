@@ -21,6 +21,7 @@ import type {
 } from './types';
 import {
   previewVarsFromVariables,
+  resolveAdminOptions,
   resolveMessageAdminPermissions,
   variablesFromCatalog,
 } from './types';
@@ -28,12 +29,17 @@ import styles from './style.module.scss';
 
 function normalizeCatalogResult(
   raw: MessageEventCatalogItem[] | MessageEventCatalogPayload | undefined,
-): { events: MessageEventCatalogItem[]; variables: MessageTemplateVariable[] } {
-  if (!raw) return { events: [], variables: [] };
-  if (Array.isArray(raw)) return { events: raw, variables: [] };
+): {
+  events: MessageEventCatalogItem[];
+  variables: MessageTemplateVariable[];
+  meta: MessageEventCatalogPayload | null;
+} {
+  if (!raw) return { events: [], variables: [], meta: null };
+  if (Array.isArray(raw)) return { events: raw, variables: [], meta: null };
   return {
     events: Array.isArray(raw.events) ? raw.events : [],
     variables: variablesFromCatalog(raw),
+    meta: raw,
   };
 }
 
@@ -80,6 +86,7 @@ export const MessageTemplateAdmin: React.FC<MessageTemplateAdminProps> = ({
   const [rows, setRows] = useState<MessageTemplateAdminItem[]>([]);
   const [catalog, setCatalog] = useState<MessageEventCatalogItem[]>([]);
   const [catalogVars, setCatalogVars] = useState<MessageTemplateVariable[]>([]);
+  const [catalogMeta, setCatalogMeta] = useState<MessageEventCatalogPayload | null>(null);
   const [roleOptions, setRoleOptions] = useState<MessageAudienceRoleOption[]>([]);
   const [audienceRolesError, setAudienceRolesError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -100,6 +107,19 @@ export const MessageTemplateAdmin: React.FC<MessageTemplateAdminProps> = ({
   const previewVars = useMemo(
     () => previewVarsProp || previewVarsFromVariables(variables),
     [previewVarsProp, variables],
+  );
+
+  /** 等级/默认等级/提示/编号前缀/槽位：catalog 为 SSOT，旧 props 仅过渡兜底 */
+  const adminOptions = useMemo(
+    () =>
+      resolveAdminOptions({
+        catalog: catalogMeta,
+        levelOptions,
+        defaultLevels,
+        levelFieldTips,
+        codePrefix,
+      }),
+    [catalogMeta, levelOptions, defaultLevels, levelFieldTips, codePrefix],
   );
 
   const reload = useCallback(async () => {
@@ -139,9 +159,11 @@ export const MessageTemplateAdmin: React.FC<MessageTemplateAdminProps> = ({
         );
         setCatalog(normalized.events);
         setCatalogVars(normalized.variables);
+        setCatalogMeta(normalized.meta);
       } else {
         setCatalog([]);
         setCatalogVars([]);
+        setCatalogMeta(null);
         setCatalogError(catSettled.error);
       }
       setRoleOptions(rolesSettled.raw);
@@ -168,7 +190,7 @@ export const MessageTemplateAdmin: React.FC<MessageTemplateAdminProps> = ({
     const first = catalog[0];
     setIsCreate(true);
     setEditing({
-      code: generateTemplateCode(codePrefix),
+      code: generateTemplateCode(adminOptions.codePrefix),
       eventKey: first?.eventKey,
       scenario: first?.label,
       label: first?.label,
@@ -235,9 +257,10 @@ export const MessageTemplateAdmin: React.FC<MessageTemplateAdminProps> = ({
       audienceRolesError={audienceRolesError}
       fetchAudienceUsersPage={fetchAudienceUsersPage}
       fetchAudienceUsersByIds={fetchAudienceUsersByIds}
-      levelOptions={levelOptions}
-      defaultLevels={defaultLevels}
-      levelFieldTips={levelFieldTips}
+      levelOptions={adminOptions.levels}
+      defaultLevels={adminOptions.defaultLevels}
+      levelFieldTips={adminOptions.levelFieldTips}
+      audienceSlotOptions={adminOptions.audienceSlotOptions}
       fetchPushRules={fetchPushRules!}
       savePushRule={savePushRule!}
       setPushRuleEnabled={setPushRuleEnabled}
@@ -354,7 +377,7 @@ export const MessageTemplateAdmin: React.FC<MessageTemplateAdminProps> = ({
     varPerm.create,
     tpl.create,
     catalog,
-    codePrefix,
+    adminOptions.codePrefix,
   ]);
 
   const stateOption = [
@@ -398,6 +421,7 @@ export const MessageTemplateAdmin: React.FC<MessageTemplateAdminProps> = ({
         variables={variables}
         catalogError={catalogError}
         previewVars={previewVars}
+        audienceSlotOptions={adminOptions.audienceSlotOptions}
         canWrite={isCreate ? tpl.create : tpl.update}
         onCancel={() => setEditing(null)}
         onSubmit={onSave}
