@@ -32,7 +32,7 @@
     },
     {
       "title": "Tags 截断与长文案",
-      "description": "showLength=2；超出 +N；长文案 ellipsis；hover 展示全部 Tag",
+      "description": "对象项按项语义着色；showLength=2；超出 +N；长文案 ellipsis；hover 展示全部 Tag",
       "component": "@/components/Tag/examples/TagsShowLengthDemo",
       "sourcePath": "@/components/Tag/examples/TagsShowLengthDemo/index.tsx",
       "block": true

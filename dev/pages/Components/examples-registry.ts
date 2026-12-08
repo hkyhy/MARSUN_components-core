@@ -3755,7 +3755,8 @@ export const EXAMPLE_REGISTRY: Record<string, ExampleGroup> = {
       },
       {
         title: 'Tags 截断与长文案',
-        description: 'showLength=2；超出 +N；长文案 ellipsis；hover 展示全部 Tag',
+        description:
+          '对象项按项语义着色；showLength=2；超出 +N；长文案 ellipsis；hover 展示全部 Tag',
         component: React.lazy(() => import('@/components/Tag/examples/TagsShowLengthDemo')),
         sourcePath: () => import('@/components/Tag/examples/TagsShowLengthDemo/index.tsx?raw'),
         block: true,
@@ -3881,7 +3882,7 @@ export const EXAMPLE_REGISTRY: Record<string, ExampleGroup> = {
   '/components/tools/actiontracking': {
     title: 'ActionTracking 行动跟踪',
     description:
-      '页壳（Shell）→ 筛选门禁 canQuery → 列表壳 → 建单/下发（SuperSelect 任务类型/分厂 + 品种分页 api）→ 跟进/取消（HTML 消毒）。EP/API 均由 App 注入；showcase 用 fixture，≠ 业务 mock。',
+      '页壳（Shell）→ 筛选门禁 canQuery → 列表壳。建单/跟进/取消业务 Form 归属 App（见 BOUNDARY.md）。',
     examples: [
       {
         title: '1. 页壳 + 列表',
@@ -3894,17 +3895,7 @@ export const EXAMPLE_REGISTRY: Record<string, ExampleGroup> = {
         block: true,
       },
       {
-        title: '2. 建单 / 下发',
-        description:
-          'CreateActionModal：form / scopeMode=none / dispatch+lockedContext；品种分页仅 form',
-        component: React.lazy(
-          () => import('@/components/Tools/ActionTracking/examples/CreateActionDemo'),
-        ),
-        sourcePath: () =>
-          import('@/components/Tools/ActionTracking/examples/CreateActionDemo/index.tsx?raw'),
-      },
-      {
-        title: '3. 筛选 canQuery',
+        title: '2. 筛选 canQuery',
         description: 'F1：无创建时间窗 → 提示禁扫全表；有 from+to 才可查',
         component: React.lazy(
           () => import('@/components/Tools/ActionTracking/examples/FilterCanQueryDemo'),
@@ -3914,17 +3905,7 @@ export const EXAMPLE_REGISTRY: Record<string, ExampleGroup> = {
         block: true,
       },
       {
-        title: '4. 跟进 / 取消',
-        description:
-          'ActionFollowModal + CancelExecutionModal；摘要 HTML 经 sanitizeActionHtml（F3）',
-        component: React.lazy(
-          () => import('@/components/Tools/ActionTracking/examples/FollowCancelDemo'),
-        ),
-        sourcePath: () =>
-          import('@/components/Tools/ActionTracking/examples/FollowCancelDemo/index.tsx?raw'),
-      },
-      {
-        title: '5. 权限注入',
+        title: '3. 权限注入',
         description: 'canCreate 开/关：App 注入 EP；core 不硬编码权限码',
         component: React.lazy(
           () => import('@/components/Tools/ActionTracking/examples/PermissionsDemo'),
@@ -3946,87 +3927,11 @@ export const EXAMPLE_REGISTRY: Record<string, ExampleGroup> = {
           },
           { prop: 'filterSlot', desc: '筛选条插槽', type: 'ReactNode' },
           { prop: 'listSlot', desc: '列表+分页插槽', type: 'ReactNode' },
-          { prop: 'modalSlot', desc: '新建/跟进/取消等弹层', type: 'ReactNode' },
-        ],
-      },
-      {
-        componentName: 'CreateActionModalProps',
-        rows: [
           {
-            prop: 'loaders',
-            desc: '人员级联 + 分厂选项；禁 DEMO / 禁 core 直连业务 API',
-            type: 'CreateActionLoaders',
-            required: true,
-          },
-          {
-            prop: 'dimensionOptions',
-            desc: '任务类型码表（展示名取自 App 数据）',
-            type: 'CreateActionDimensionOption[]',
-            required: true,
-          },
-          {
-            prop: 'onSubmit',
-            desc: '校验通过后写 API；返回可选 actionId',
-            type: '(payload) => Promise<string | undefined>',
-            required: true,
-          },
-          { prop: 'titlePlaceholder', desc: 'F4：任务标题 placeholder，App 注入', type: 'string' },
-          { prop: 'metricPlaceholder', desc: 'F4：关联指标 placeholder，App 注入', type: 'string' },
-          {
-            prop: 'lockedContext',
-            desc: '分域只读上下文；有则强制 scopeMode=locked',
-            type: 'LockedContextField[]',
-          },
-          {
-            prop: 'scopeMode',
-            desc: 'form（默认）| locked | none（EAM 主动新建不出分厂/品种/指标）',
-            type: "'form' | 'locked' | 'none'",
-            defaultVal: "'form'",
-          },
-          { prop: 'noneScopeHint', desc: 'scopeMode=none 时短提示（App 注入）', type: 'string' },
-          {
-            prop: 'variant',
-            desc: '主动新建 / 预警下发',
-            type: "'create' | 'dispatch'",
-            defaultVal: "'create'",
-          },
-        ],
-      },
-      {
-        componentName: 'ActionFilterBarProps',
-        rows: [
-          {
-            prop: 'list',
-            desc: 'ReactFilter list 配置（App 注入）',
-            type: 'unknown',
-            required: true,
-          },
-          {
-            prop: 'canQuery',
-            desc: 'F1：通常 = canQueryActionList；false 展示 hint',
-            type: 'boolean',
-            defaultVal: 'true',
-          },
-          { prop: 'queryBlockedHint', desc: '!canQuery 时提示', type: 'ReactNode' },
-        ],
-      },
-      {
-        componentName: 'ActionFollowModalProps',
-        rows: [
-          {
-            prop: 'view',
-            desc: '跟进 / 复核 / 已取消只读',
-            type: "'follow' | 'review' | 'cancelled'",
-            required: true,
-          },
-          {
-            prop: 'summarySlot',
-            desc: '摘要区；可控 HTML 须 sanitizeActionHtml',
+            prop: 'modalSlot',
+            desc: '新建/跟进/取消等弹层（App 自管业务 Form）',
             type: 'ReactNode',
-            required: true,
           },
-          { prop: 'formSlot', desc: '跟进/复核表单字段', type: 'ReactNode' },
-          { prop: 'onSubmit', desc: '跟进或完成提交', type: '(values, mode) => Promise<void>' },
         ],
       },
     ],
@@ -4068,6 +3973,11 @@ export const EXAMPLE_REGISTRY: Record<string, ExampleGroup> = {
             desc: '标记已读',
             type: '(id: string) => Promise<void>',
             required: true,
+          },
+          {
+            prop: 'markAllRead',
+            desc: '清空未读（本用户+租户+app 全部标已读）；不传则不展示按钮',
+            type: '() => Promise<{ updated?: number } | void>',
           },
           {
             prop: 'onNavigate',
