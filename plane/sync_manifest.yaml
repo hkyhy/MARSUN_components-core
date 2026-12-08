@@ -1,7 +1,22 @@
 meta:
   project_name: '@hkyhy/marsun-components-core'
-  next_task_id: P6.3.185
+  next_task_id: P6.3.186
 tasks:
+# 2026-12-08 · Tags 多语义状态标签（按项着色）
+- id: P6.3.185
+  plane_issue_id: 86f81c27-469c-4881-833b-13ab07fb9403
+  milestone: P6.3
+  name: Tags 支持多语义状态标签（按项着色）
+  status: 进行中
+  priority: P1
+  kind: feat
+  owner: 黄金芳
+  start_date: '2026-12-08'
+  end_date: '2026-12-08'
+  tags: [frontend, Tag, Tags, release]
+  note: |
+    对象项按项语义着色 + 单项 title；showLength 截断/+N/长文案逻辑向后兼容；
+    发布 0.1.159；S4 行动跟踪状态列改用 Tags 并收敛列宽
 # 2026-11-12 · 发版：FormModal 字段区滚动 footer 钉底
 - id: P6.3.184
   milestone: P6.3
