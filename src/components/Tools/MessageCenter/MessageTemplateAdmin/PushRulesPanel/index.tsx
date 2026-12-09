@@ -652,6 +652,8 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
               label="处理时限(小时)"
               disabled={!canUpdate && !isCreate}
               min={0}
+              precision={0}
+              step={1}
               style={{ width: '100%' }}
               labelTips="期望处理完成的时限（小时），默认 36。本期仅存配置，站内信推送暂不自动计时催办。"
             />,
@@ -661,6 +663,8 @@ export const PushRulesPanel: React.FC<PushRulesPanelProps> = ({
               label="扫描回看(天)"
               disabled={!canUpdate && !isCreate}
               min={0}
+              precision={0}
+              step={1}
               style={{ width: '100%' }}
               labelTips="巡检/匹配规则时往回看多少天的业务数据，默认 7。本期仅存配置，由后续巡检任务消费。"
             />,
