@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { IamClient } from '../client';
 import type { IamPermission, IamRole } from '../types';
+import { isPermissionBindableForRole } from '../utils/permissionBindScope';
 
 /** 隐藏矩阵 sync 运维 provenance，不当作用户可读描述 */
 export function displayRoleDescription(v: string | null | undefined): string {
@@ -204,13 +205,17 @@ export function IamRolePermissionsPage({
         const r = roles.find((x) => x.id === id) || null;
         setRole(r);
         const appPerms = allPerms.filter(
-          (p) => p.layer !== 'RESOURCE' && (!p.systemAppId || p.systemApp?.code === systemAppCode),
+          (p) =>
+            p.layer !== 'RESOURCE' &&
+            (!p.systemAppId || p.systemApp?.code === systemAppCode) &&
+            isPermissionBindableForRole(p, r?.tenantId),
         );
+        const bindableIdSet = new Set(appPerms.map((p) => p.id));
         setPerms(appPerms);
         setChecked(
           (r?.rolePermissions || [])
             .map((x) => x.permissionId || x.permission?.id || '')
-            .filter(Boolean),
+            .filter((permissionId) => bindableIdSet.has(permissionId)),
         );
       })
       .catch((e) => message.error(e instanceof Error ? e.message : '加载失败'))

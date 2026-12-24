@@ -21,6 +21,7 @@ export type IamRole = {
   code: string;
   name: string;
   description?: string | null;
+  tenantId?: string | null;
   systemAppId?: string | null;
   isBuiltin?: boolean;
   userRoleCount?: number;
@@ -42,6 +43,7 @@ export type IamPermission = {
   id: string;
   code: string;
   name: string;
+  tenantId?: string | null;
   systemAppId?: string | null;
   layer?: string;
   systemApp?: { code?: string };
